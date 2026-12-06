@@ -2317,6 +2317,7 @@ const MY_KIND = {   // turn rate, cruising and turning speed, look-ahead
   rig: [1.1, 32, 16, 30], dump: [.75, 26, 12, 46], loader: [.9, 20, 10, 36], ute: [1.9, 46, 22, 22], water: [1.2, 24, 13, 30] };
 function myMovers() {
   const P = (x, y, o = {}) => ({ x, y, ...o });
+  const GW_A = [570, 280, 920, 402], GW_B = [410, 280, 730, 402];   // give way at the top of lanes A and B: wait until the top road there is clear
   const mk = (kind, pts, i0, k, o = {}) => {
     const a = pts[(i0 + pts.length - 1) % pts.length], b = pts[i0], x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, h = Math.atan2(b.x - a.x, -(b.y - a.y));
     const m = { kind, pts, i: i0, x, y, h, v: 0, hold: 0, blk: 0, free: 0, ...o };
@@ -2324,22 +2325,23 @@ function myMovers() {
     return m;
   };
   // keep left: northbound on the west side of a road, southbound on the east side, eastbound on the north side
-  const inB = [P(1100, 40, { tp: 1 }), P(830, 1880), P(830, 1310), P(830, MY_STOP.y + 6, { stop: 2 }), P(800, 1246), P(600, 1246), P(535, 1150, { lk: 1 }), P(535, 1085, { stop: 7, lk: 1 }),
-    P(535, 450, { lk: 1 }), P(565, 310), P(1040, 310), P(1100, 260, { lk: 1 }), P(1100, 120, { lk: 1 })];
-  const inA = [P(1100, 40, { tp: 1 }), P(830, 1880), P(830, 1310), P(830, MY_STOP.y + 6, { stop: 2 }), P(790, 1236), P(725, 1150, { lk: 1 }), P(725, 1085, { stop: 7, lk: 1 }),
-    P(725, 450, { lk: 1 }), P(752, 310), P(1040, 310), P(1100, 260, { lk: 1 }), P(1100, 120, { lk: 1 })];
+  const inB = [P(480, 95, { tp: 1 }), P(830, 1880), P(830, 1310), P(830, MY_STOP.y + 6, { stop: 2 }), P(800, 1246), P(600, 1246), P(535, 1150, { lk: 1 }), P(535, 1085, { stop: 7, lk: 1 }),
+    P(535, 450, { lk: 1, gw: GW_B }), P(565, 310), P(1040, 310), P(1100, 260, { lk: 1 }), P(1100, 160), P(1010, 110)];
+  const inA = [P(480, 95, { tp: 1 }), P(830, 1880), P(830, 1310), P(830, MY_STOP.y + 6, { stop: 2 }), P(790, 1236), P(725, 1150, { lk: 1 }), P(725, 1085, { stop: 7, lk: 1 }),
+    P(725, 450, { lk: 1, gw: GW_A }), P(752, 310), P(1040, 310), P(1100, 260, { lk: 1 }), P(1100, 160), P(1010, 110)];
   const out = [P(890, 1880, { tp: 1 }), P(1170, 60), P(1170, 300, { lk: 1 }), P(1140, 370), P(330, 370), P(260, 440), P(260, 600, { lk: 1 }), P(260, 650, { stop: 5, lk: 1, dust: 1 }),
     P(260, 1110, { lk: 1 }), P(300, 1190), P(868, 1192), P(890, 1300), P(890, 1800, { lk: 1 })];
   const haul = [P(1100, 1140, { full: 1 }), P(1100, 170, { lk: 1 }), P(1135, 105, { empty: 1 }), P(1170, 170), P(1170, 1140, { lk: 1 }), P(1135, 1210)];   // dump trucks: up and down the haul road only
   const ldr = [P(1100, 1140), P(1100, 170, { lk: 1 }), P(1135, 105, { stop: 12 }), P(1170, 170), P(1170, 600, { lk: 1 }), P(1250, 652), P(1330, 690), P(1330, 740, { lk: 1 }),
     P(1330, 820, { stop: 25, lk: 1, park: 1 }), P(1330, 900, { lk: 1 }), P(1330, 962), P(1250, 985), P(1170, 1030), P(1170, 1140, { lk: 1 }), P(1135, 1210)];
-  const lv = [P(1135, 1246), P(790, 1246), P(725, 1150, { lk: 1 }), P(725, 450, { lk: 1 }), P(752, 310), P(1120, 310), P(1170, 380), P(1170, 1140, { lk: 1 })];
+  const lv = [P(1135, 1246), P(790, 1246), P(725, 1150, { lk: 1 }), P(725, 450, { lk: 1, gw: GW_A }), P(752, 310), P(1120, 310), P(1170, 380), P(1170, 1140, { lk: 1 })];
   return [
     mk('rig', inB, 9, .3), mk('rig', inA, 7, .6), mk('rig', out, 4, .5, { full: 1 }), mk('rig', out, 9, .2, { full: 1 }),
     mk('dump', haul, 1, .4, { loaded: 1 }), mk('dump', haul, 4, .5), mk('loader', ldr, 9, .5),
-    mk('ute', lv, 2, .5), mk('ute', lv, 6, .3), mk('water', lv, 4, .5)];
+    mk('ute', lv, 2, .5), mk('ute', lv, 6, .3), mk('water', lv, 7, .6)];
 }
 // collision circles of a mover, world units
+const MY_JUNCS = [[1050, 286, 1225, 405]];   // the haul road / top road crossroads: one vehicle through at a time
 const MY_HALF = { rig: 11, dump: 26, loader: 20, water: 13, ute: 10 };   // half-width of each kind, for the look-ahead corridor
 function myMoverPts(m) {
   const s = Math.sin(m.h), c = Math.cos(m.h), at = (d, r) => ({ x: m.x + s * d, y: m.y - c * d, r });
@@ -2357,14 +2359,21 @@ function myMoversUpdate(dt) {
   rmy.movers.forEach((m, mi) => {
     const [turn, vFast, vSlow, reach] = MY_KIND[m.kind];
     const g = m.pts[m.i], dx = g.x - m.x, dy = g.y - m.y, d = Math.hypot(dx, dy);
+    const gwBusy = !!g.gw && d < 110 && all.some((q, k) => k !== mi && rmy.movers[k].v > 3 && q.some(p => p.x > g.gw[0] && p.x < g.gw[2] && p.y > g.gw[1] && p.y < g.gw[3]));   // hold short of a busy junction
+    const inBox = (p, J) => p.x > J[0] && p.x < J[2] && p.y > J[1] && p.y < J[3], probe = { x: m.x + Math.sin(m.h) * (reach + 10), y: m.y - Math.cos(m.h) * (reach + 10) };
+    const jBusy = MY_JUNCS.some(J => !inBox(m, J) && inBox(probe, J) && all.some((q, k) => k !== mi && !rmy.movers[k].jw && q.some(p => inBox(p, J))));
+    m.jw = jBusy;
     if (m.hold > 0) { m.hold -= dt; if (m.hold <= 0) m.i = (m.i + 1) % m.pts.length; }
-    else if (d < (g.stop ? 6 : 14)) {
+    else if (!gwBusy && d < (g.stop ? 6 : 14)) {
       if (g.tp) {   // drive off the edge of the map, then come back in somewhere else once the player can't see the swap
         const nx = m.pts[(m.i + 1) % m.pts.length], away = p => Math.hypot(p.x - rmy.x, p.y - rmy.y) > 420 && (!rmy.foot || Math.hypot(p.x - rmy.foot.x, p.y - rmy.foot.y) > 420);
-        if (away(m) && away(nx)) {
+        const n2 = m.pts[(m.i + 2) % m.pts.length], nh = Math.atan2(n2.x - nx.x, -(n2.y - nx.y));
+        const land = m.j ? rigPoints({ x: nx.x, y: nx.y, h: nh, j: chainLine(nx.x, nx.y, nh, WK_SC) }) : [nx];
+        const clear = all.every((q, k) => k === mi || q.every(p => land.every(l => Math.hypot(p.x - l.x, p.y - l.y) > p.r + 22)));
+        if (away(m) && away(nx) && clear) {
           const n2 = m.pts[(m.i + 2) % m.pts.length]; m.x = nx.x; m.y = nx.y; m.h = Math.atan2(n2.x - nx.x, -(n2.y - nx.y)); m.v = 0; m.i = (m.i + 2) % m.pts.length;
           if (m.j) m.j = chainLine(m.x, m.y, m.h, WK_SC);
-        } else m.v = 0;
+        } else { m.v = 0; m.wait = m.root = 1; }
         return;
       }
       if (g.full) m.loaded = 1; if (g.empty) m.loaded = 0;
@@ -2372,20 +2381,31 @@ function myMoversUpdate(dt) {
     }
     const diff = angDiff(Math.atan2(dx, -dy), m.h);
     m.h += Math.max(-turn * dt, Math.min(turn * dt, diff));
-    // wait for the player (in the truck or on foot) and the other traffic; give up after a while so nothing deadlocks
-    const fx = m.x + Math.sin(m.h) * reach, fy = m.y - Math.cos(m.h) * reach;
-    const others = [...me, ...mine, ...all.filter((_, k) => k !== mi).flat()];
-    const blocked = others.some(p => Math.hypot(p.x - fx, p.y - fy) < reach * .9 + (p.r || 10) || Math.hypot(p.x - m.x, p.y - m.y) < reach * .7 + (p.r || 10));
+    // other traffic: only what's ahead in my lane (or across the way I'm turning) holds me up, never what's beside or behind;
+    // two that hold each other up (a merge) settle it by order; no driving through anyone the player could see
     // the player gets a proper look: a lane-wide corridor ahead (longer the faster it's going, and swung toward where it's
     // turning), plus a no-go ring round its whole body and trailers, so nothing noses, cuts or swings into you
     const hw = MY_HALF[m.kind], look = reach + 26 + m.v * 1.6, aims = [m.h, Math.atan2(dx, -dy)], body = all[mi];
     const alOf = p => (p.x - m.x) * Math.sin(m.h) - (p.y - m.y) * Math.cos(m.h), tail = Math.min(...body.map(alOf));   // someone sat behind the tail is not a reason to stop
     const forPlayer = me.concat(mine).some(p => aims.some(a => { const ox = p.x - m.x, oy = p.y - m.y, al = ox * Math.sin(a) - oy * Math.cos(a), lat = ox * Math.cos(a) + oy * Math.sin(a);
       return al > -4 && al < look && Math.abs(lat) < hw + p.r + 6; }) || (alOf(p) > tail + 6 && body.some(b => Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.r + 5)));
-    if (blocked && !forPlayer) { m.blk += dt; if (m.blk > 9) { m.free = 3; m.blk = 0; } } else m.blk = 0;
+    const lookT = reach + 20 + m.v * 1.4, ahead = p => aims.some(a => { const ox = p.x - m.x, oy = p.y - m.y, al = ox * Math.sin(a) - oy * Math.cos(a), lat = ox * Math.cos(a) + oy * Math.sin(a);
+      return al > 0 && al < lookT && Math.abs(lat) < hw + p.r + 2; });
+    m.by = []; all.forEach((q, k) => { if (k !== mi && q.some(ahead)) m.by.push(k); });
+    const front = (a, b) => (a.x - b.x) * Math.sin(b.h) - (a.y - b.y) * Math.cos(b.h);   // how far a is ahead of b, along b's heading
+    const goFirst = k => { const o = rmy.movers[k], u = front(m, o), w = front(o, m); return Math.abs(u - w) > 4 ? u > w : mi < k; };
+    const blocked = m.by.some(k => !((rmy.movers[k].by || []).includes(mi) && goFirst(k)));
+    const unseen = q => Math.hypot(q.x - rmy.x, q.y - rmy.y) > 480 && (!rmy.foot || Math.hypot(q.x - rmy.foot.x, q.y - rmy.foot.y) > 480);
+    const gridlock = (() => {   // a true gridlock is a loop: following who holds up whom leads back round to me
+      const seen = new Set(), todo = [...m.by];
+      while (todo.length) { const k = todo.pop(); if (k === mi) return true; if (seen.has(k)) continue; seen.add(k); const o = rmy.movers[k]; if (o.root || o.v > 2) continue; todo.push(...(o.by || [])); }
+      return false; })();
+    if (blocked && !forPlayer) { m.blk += dt; if (m.blk > 8 && unseen(m) && gridlock) { m.free = 4; m.blk = 0; } } else m.blk = 0;
     m.free -= dt;
-    let tv = m.hold > 0 || (blocked && (forPlayer || m.free <= 0)) ? 0 : Math.abs(diff) > .5 ? vSlow : vFast;
+    let tv = m.hold > 0 || forPlayer || (blocked && m.free <= 0) ? 0 : Math.abs(diff) > .5 ? vSlow : vFast;
     if (g.stop && m.hold <= 0) tv = Math.min(tv, Math.max(3, d * .9));
+    if (gwBusy) tv = Math.min(tv, Math.max(0, (d - 6) * .9));
+    if (jBusy) tv = 0;
     m.v += (tv - m.v) * Math.min(1, dt * 3);
     m.x += Math.sin(m.h) * m.v * dt; m.y -= Math.cos(m.h) * m.v * dt;
     if (g.lk) {   // lane keeping only on a straight, square-on stretch and only once lined up with it: never a sideways jump mid-turn
@@ -2394,6 +2414,8 @@ function myMoversUpdate(dt) {
       else if (Math.abs(g.y - a.y) < 8 && Math.abs(Math.cos(m.h)) < .2) m.y += (g.y - m.y) * Math.min(1, dt * 2.5);
     }
     if (m.j) { m.j[0].x = m.x - Math.sin(m.h) * HITCH * WK_SC; m.j[0].y = m.y + Math.cos(m.h) * HITCH * WK_SC; chainFollow(m.j, TRAILER_LEN * WK_SC); }
+    m.root = forPlayer || gwBusy || jBusy || m.hold > 0 ? 1 : 0;   // waiting for a reason of its own (not just stuck behind someone)
+    m.wait = m.root || (blocked && m.by.some(k => rmy.movers[k].wait)) ? 1 : 0;
     m.spray = m.kind === 'water' && m.v > 4;
   });
 }
