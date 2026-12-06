@@ -767,14 +767,19 @@ function svcHud(jobs, job) {
 // the breakdown callout: the service ute out the dirt road to the Marble Bar Highway, the repair in the park bay, back for knock-off
 let brk = null;
 function startCallout() { mStage = 11; toUte(); }
-const BRK_DRIVER = { x: -20, y: -110 }, BRK_BAG = { x: -2, y: 30 };
+const BRK_DRIVER = { x: -20, y: -110 }, BRK_BAG = { x: -2, y: 30 }, BRK_UTE_DOOR = { x: -34, y: 128 };   // the 79 Series' driver's door (right-hand drive)
 function mechBreakdownAct() {
   const nearDriver = Math.hypot(handPos.x - BRK_DRIVER.x, handPos.y - BRK_DRIVER.y) < 32, nearBag = Math.hypot(handPos.x - BRK_BAG.x, handPos.y - BRK_BAG.y) < 26;
+  const nearUte = Math.hypot(handPos.x - BRK_UTE_DOOR.x, handPos.y - BRK_UTE_DOOR.y) < 26;
+  if (nearUte && brk.step < 3) { flash(brk.step === 0 ? 'Talk to the driver by the cab first, then get the job done.' : brk.step === 1 ? 'Finish the airbag before you pack up.' : "Let the driver know it's done first."); return; }
+  if (brk.step === 3) { if (!nearUte) { flash('Walk back to the ute and press E to get in.'); return; }
+    mStage = 12; state = 'workshopfoot'; workshopFoot = { x: SVC_UTE.x + 6, y: SVC_UTE.y - 70 }; footFacing = -Math.PI / 2; footCamH = footFacing; ptrs.clear(); syncBtns();
+    flash("Back at the workshop in the 79. That's knock-off: the Hiace is in the car park."); msgT = 6; return; }
   if (brk.step === 0) { if (!nearDriver) { flash('Talk to the driver by the cab first.'); return; } brk.step = 1; flash('Driver: "Airbag let go on the second trailer, left side. Lost all the air on that group."'); msgT = 4; return; }
   if (brk.step === 1) { flash(nearBag ? 'Hold E to swap the airbag' : 'The blown airbag is on trailer 2, left side.'); return; }
   if (brk.step === 2) { if (!nearDriver) { flash("Let the driver know it's done."); return; }
-    brk.step = 3; safe(10, 'Chocked and jacked before going under'); mStage = 12; state = 'workshopfoot'; workshopFoot = { x: SVC_UTE.x + 6, y: SVC_UTE.y - 70 }; footFacing = -Math.PI / 2; footCamH = footFacing; ptrs.clear(); syncBtns();
-    flash("Driver: \"Legend, she's holding air.\" Back at the workshop, and that's knock-off: the Hiace is in the car park."); msgT = 6; }
+    brk.step = 3; safe(10, 'Chocked and jacked before going under');
+    flash("Driver: \"Legend, she's holding air.\" Pack up, then get back in the ute."); msgT = 5; }
 }
 function updateBreakdownRepair(dt) {
   if (!brk || brk.step !== 1) return;
@@ -5122,7 +5127,7 @@ function drawParkHandover(){
       if(st===1){const on=Math.sin(wT*6)>0;wBox(BRK_BAG.x,BRK_BAG.y,2,2,0,40,on?'#ffe040':'#9a8a30',on?'#ffe040':'#9a8a30');}});
     for(const ty of [300,340])add(30,ty,()=>{wPoly([[24,ty,0],[36,ty,0],[30,ty,11]],'#e8401c');wPoly([[26.5,ty-.1,2],[33.5,ty-.1,2],[30,ty-.1,8]],'#f4f4f4');});   // warning triangles behind the truck
     add(-60,140,()=>lc79Model(-60,140));    // your breakdown ute: 79 Series, truck toolbox and two spares on the tray
-    add(-58,262,()=>hinoModel(-58,262));    // the Hino service truck came out too: toolboxes, fuel tank, compressor, Hiab, yellow gates
+    if(st===3){const on=Math.sin(wT*6)>0;add(BRK_UTE_DOOR.x,BRK_UTE_DOOR.y,()=>wBox(BRK_UTE_DOOR.x,BRK_UTE_DOOR.y,2,2,0,40,on?'#7fdf7f':'#3f7f3f',on?'#7fdf7f':'#3f7f3f'));}   // marker at the ute's door
     add(BRK_DRIVER.x,BRK_DRIVER.y,()=>campHuman(BRK_DRIVER.x,BRK_DRIVER.y,false,false,{dir:Math.PI/2,shirt:'#ff8a1c',hair:'cap',cap:'#1b1d20',hairCol:'#3a2a20',skin:'#c58a62'}));
   } else add(-15,35,()=>campHuman(-15,35,false,false));
   add(-105,80,()=>{wBox(-105,80,2,2,0,33,'#ddd','#ddd');wBox(-105,80,32,2,33,45,'#1d5fb4','#1d5fb4');wText('P',-105,80,39,9,'#fff');});
@@ -5132,7 +5137,7 @@ function drawParkHandover(){
   rect(12,605,W-24,105,'#102136ee');
   if(role==='mech'){
     const step=brk?brk.step:0;
-    text(['Walk to the driver by the cab and press E',"Trailer 2's left side (flashing): hold E to swap the airbag","Tell the driver it's fixed: press E by the cab",''][step],W/2,640,13,'#fff');
+    text(['Walk to the driver by the cab and press E',"Trailer 2's left side (flashing): hold E to swap the airbag","Tell the driver it's fixed: press E by the cab",'Walk back to the ute (green marker) and press E to get in'][step],W/2,640,13,'#fff');
     if(step===1){text('Chock, dump the air, unbolt, new airbag, air up',W/2,664,13,'#ffe568');bar(60,680,W-120,10,brk.prog/3,'#7fdf7f');}
     if(msgT>0)msgBox(msg, 150, 13);
   } else {
